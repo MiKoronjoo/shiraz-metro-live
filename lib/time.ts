@@ -25,7 +25,7 @@ export function formatTehranClock(date: Date, language: Language): string {
 }
 
 export function formatGregorianDate(date: Date, language: Language): string {
-  return new Intl.DateTimeFormat(language === "fa" ? "fa-IR" : "en-GB", {
+  return new Intl.DateTimeFormat(language === "fa" ? "fa-IR-u-ca-gregory" : "en-GB-u-ca-gregory", {
     timeZone: TIME_ZONE,
     year: "numeric",
     month: "short",

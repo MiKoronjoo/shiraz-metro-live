@@ -67,6 +67,9 @@ export default function MetroApp() {
   const [selectedStationId, setSelectedStationId] = useState<string>("");
   const [query, setQuery] = useState("");
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [activeSidebarTab, setActiveSidebarTab] = useState<"stations" | "planner">("stations");
+  const [stationPickMode, setStationPickMode] = useState<"origin" | "destination" | null>(null);
+  const [mapPickedStation, setMapPickedStation] = useState<{ target: "origin" | "destination"; stationId: string; key: number } | null>(null);
 
   useEffect(() => {
     const storedLanguage = window.localStorage.getItem("metro-language") as Language | null;
@@ -129,6 +132,23 @@ export default function MetroApp() {
   const selectStation = useCallback((stationId: string) => {
     setSelectedStationId(stationId);
   }, []);
+
+  const beginMapPick = useCallback((target: "origin" | "destination") => {
+    setVisibleLineIds(["line-1", "line-2"]);
+    setStationPickMode(target);
+  }, []);
+
+  const handleMapStationClick = useCallback((stationId: string) => {
+    if (stationPickMode) {
+      const station = stationById.get(stationId);
+      if (station?.serviceStatus === "active-stop") {
+        setMapPickedStation({ target: stationPickMode, stationId, key: Date.now() });
+        setStationPickMode(null);
+      }
+      return;
+    }
+    selectStation(stationId);
+  }, [selectStation, stationById, stationPickMode]);
 
   const toggleFullscreen = async () => {
     if (!document.fullscreenElement) await appRef.current?.requestFullscreen();
@@ -196,41 +216,46 @@ export default function MetroApp() {
 
       <main className="workspace">
         <aside className="sidebar">
-          <section className="search-panel">
-            <div className="search-box">
-              <Icon name="search" />
-              <input
-                value={query}
-                onChange={(event: ChangeEvent<HTMLInputElement>) => setQuery(event.target.value)}
-                placeholder={copy.search}
-                aria-label={copy.search}
-              />
-              {query && <button onClick={() => setQuery("")} aria-label="Clear">×</button>}
-            </div>
-            <div className="line-filters">
-              {metroLines.map((line) => {
-                const active = visibleLineIds.includes(line.id);
-                return (
-                  <button
-                    key={line.id}
-                    className={active ? "line-chip active" : "line-chip"}
-                    onClick={() => toggleLine(line.id)}
-                    style={{ "--line-color": line.color } as CSSProperties}
-                  >
-                    <span className="line-chip-dot" />
-                    {line.name[language]}
-                  </button>
-                );
-              })}
-            </div>
-          </section>
+          <div className="sidebar-tabs" role="tablist" aria-label={copy.stationBrowser}>
+            <button type="button" role="tab" aria-selected={activeSidebarTab === "stations"} className={activeSidebarTab === "stations" ? "active" : ""} onClick={() => { setActiveSidebarTab("stations"); setStationPickMode(null); }}>{copy.stationBrowser}</button>
+            <button type="button" role="tab" aria-selected={activeSidebarTab === "planner"} className={activeSidebarTab === "planner" ? "active" : ""} onClick={() => { setActiveSidebarTab("planner"); setStationPickMode(null); }}>{copy.journeyPlanner}</button>
+          </div>
 
-          <JourneyPlanner
-            stations={allStations}
-            simulation={simulation}
-            language={language}
-            holidayMode={holidayMode}
-          />
+          {activeSidebarTab === "stations" ? (
+            <>
+              <section className="search-panel">
+                <div className="search-box">
+                  <Icon name="search" />
+                  <input value={query} onChange={(event: ChangeEvent<HTMLInputElement>) => setQuery(event.target.value)} placeholder={copy.search} aria-label={copy.search} />
+                  {query && <button onClick={() => setQuery("")} aria-label="Clear">×</button>}
+                </div>
+                <div className="line-filters">
+                  {metroLines.map((line) => {
+                    const active = visibleLineIds.includes(line.id);
+                    return <button key={line.id} className={active ? "line-chip active" : "line-chip"} onClick={() => toggleLine(line.id)} style={{ "--line-color": line.color } as CSSProperties}><span className="line-chip-dot" />{line.name[language]}</button>;
+                  })}
+                </div>
+              </section>
+              <section className="station-list-panel">
+                <div className="section-heading"><h2>{copy.stations}</h2><span>{localizeDigits(String(filteredStations.length), language)}</span></div>
+                <div className="station-list">
+                  {filteredStations.map((station) => {
+                    const line = lineById.get(station.lineId)!;
+                    const arrivals = getNextArrivals(simulation, station.id, secondsOfDay, 1);
+                    return <button key={station.id} className={`station-row ${selectedStationId === station.id ? "selected" : ""}`} onClick={() => selectStation(station.id)} style={{ "--line-color": line.color } as CSSProperties}>
+                      <span className={`station-symbol ${station.serviceStatus}`} />
+                      <span className="station-row-copy"><strong>{station.name[language]}</strong><small>{line.name[language]}</small></span>
+                      <span className="station-row-time">{station.serviceStatus === "under-construction" ? copy.underConstruction : station.serviceStatus === "pass-through" ? copy.passThrough : arrivals[0] ? formatCountdown(arrivals[0].countdownSeconds, language) : copy.closed}</span>
+                    </button>;
+                  })}
+                  {filteredStations.length === 0 && <div className="empty-state">{copy.noSearchResults}</div>}
+                </div>
+              </section>
+              <p className="route-notice">ⓘ {copy.routeNotice}</p>
+            </>
+          ) : (
+            <JourneyPlanner stations={allStations} lines={metroLines} simulation={simulation} language={language} holidayMode={holidayMode} onRequestMapPick={beginMapPick} mapPickedStation={mapPickedStation} />
+          )}
 
           <section className="service-grid">
             {metroLines.map((line) => {
@@ -278,44 +303,6 @@ export default function MetroApp() {
             />
           )}
 
-          <section className="station-list-panel">
-            <div className="section-heading">
-              <h2>{copy.stations}</h2>
-              <span>{localizeDigits(String(filteredStations.length), language)}</span>
-            </div>
-            <div className="station-list">
-              {filteredStations.map((station) => {
-                const line = lineById.get(station.lineId)!;
-                const arrivals = getNextArrivals(simulation, station.id, secondsOfDay, 1);
-                return (
-                  <button
-                    key={station.id}
-                    className={`station-row ${selectedStationId === station.id ? "selected" : ""}`}
-                    onClick={() => selectStation(station.id)}
-                    style={{ "--line-color": line.color } as CSSProperties}
-                  >
-                    <span className={`station-symbol ${station.serviceStatus}`} />
-                    <span className="station-row-copy">
-                      <strong>{station.name[language]}</strong>
-                      <small>{line.name[language]}</small>
-                    </span>
-                    <span className="station-row-time">
-                      {station.serviceStatus === "under-construction"
-                        ? copy.underConstruction
-                        : station.serviceStatus === "pass-through"
-                          ? copy.passThrough
-                          : arrivals[0]
-                            ? formatCountdown(arrivals[0].countdownSeconds, language)
-                            : copy.closed}
-                    </span>
-                  </button>
-                );
-              })}
-              {filteredStations.length === 0 && <div className="empty-state">{copy.noSearchResults}</div>}
-            </div>
-          </section>
-
-          <p className="route-notice">ⓘ {copy.routeNotice}</p>
         </aside>
 
         <section className="map-panel" aria-label="Shiraz metro map">
@@ -325,9 +312,12 @@ export default function MetroApp() {
             trains={visibleTrains}
             selectedStationId={selectedStationId}
             onSelectStation={selectStation}
+            stationPickMode={stationPickMode}
+            onPickStation={handleMapStationClick}
             language={language}
             darkMode={darkMode}
           />
+          {stationPickMode && <button type="button" className="map-pick-banner" onClick={() => setStationPickMode(null)}>{stationPickMode === "origin" ? copy.pickOriginOnMap : copy.pickDestinationOnMap} · {copy.cancel}</button>}
           <div className="map-live-badge"><span className="live-dot" />{localizeDigits(String(visibleTrains.length), language)} {copy.liveTrains}</div>
         </section>
       </main>

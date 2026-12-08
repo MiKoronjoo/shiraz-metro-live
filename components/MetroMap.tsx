@@ -33,6 +33,8 @@ interface MetroMapProps {
   trains: TrainState[];
   selectedStationId: string;
   onSelectStation: (stationId: string) => void;
+  stationPickMode?: "origin" | "destination" | null;
+  onPickStation?: (stationId: string) => void;
   language: Language;
   darkMode: boolean;
 }
@@ -211,6 +213,8 @@ export default function MetroMap({
   trains,
   selectedStationId,
   onSelectStation,
+  stationPickMode = null,
+  onPickStation,
   language,
   darkMode,
 }: MetroMapProps) {
@@ -335,7 +339,8 @@ export default function MetroMap({
                         eventHandlers={{
                           click: (event) => {
                             event.originalEvent.stopPropagation();
-                            onSelectStation(station.id);
+                            if (stationPickMode && onPickStation) onPickStation(station.id);
+                            else onSelectStation(station.id);
                           },
                         }}
                       >
