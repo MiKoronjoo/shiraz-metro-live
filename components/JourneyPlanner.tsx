@@ -14,6 +14,7 @@ interface JourneyPlannerProps {
   holidayMode: boolean;
   onRequestMapPick: (target: "origin" | "destination") => void;
   mapPickedStation: { target: "origin" | "destination"; stationId: string; key: number } | null;
+  onSelectJourney: (option: JourneyOption | null) => void;
 }
 
 function stationName(stations: Station[], id: string, language: Language) {
@@ -32,16 +33,18 @@ function formatDuration(seconds: number, language: Language) {
   return `${remaining} min`;
 }
 
-function JourneyOptionCard({ option, stations, language, index }: {
+function JourneyOptionCard({ option, stations, language, index, selected, onSelect }: {
   option: JourneyOption;
   stations: Station[];
   language: Language;
   index: number;
+  selected: boolean;
+  onSelect: () => void;
 }) {
   const copy = t(language);
   const arrow = language === "fa" ? "←" : "→";
   return (
-    <article className={`journey-option ${index === 0 ? "recommended" : ""}`}>
+    <article className={`journey-option ${index === 0 ? "recommended" : ""} ${selected ? "journey-option-selected" : ""}`} onClick={onSelect} role="button" tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelect(); } }}>
       <div className="journey-option-heading">
         <strong>{index === 0 ? copy.bestJourney : `${copy.alternative} ${index + 1}`}</strong>
         <span>{formatDuration(option.totalSeconds, language)}</span>
@@ -70,7 +73,7 @@ function JourneyOptionCard({ option, stations, language, index }: {
   );
 }
 
-export default function JourneyPlanner({ stations, lines, simulation, language, holidayMode, onRequestMapPick, mapPickedStation }: JourneyPlannerProps) {
+export default function JourneyPlanner({ stations, lines, simulation, language, holidayMode, onRequestMapPick, mapPickedStation, onSelectJourney }: JourneyPlannerProps) {
   const copy = t(language);
   const activeStations = useMemo(() => stations.filter((station) => station.serviceStatus === "active-stop"), [stations]);
   const [originLineId, setOriginLineId] = useState("line-1");
@@ -119,6 +122,20 @@ export default function JourneyPlanner({ stations, lines, simulation, language, 
   const options = useMemo(() => submitted && serviceWarnings.length === 0
     ? findJourneyOptions(simulation, stations, origin, destination, arriveBySeconds, 3)
     : [], [simulation, stations, origin, destination, arriveBySeconds, submitted, serviceWarnings.length]);
+  const [selectedJourneyKey, setSelectedJourneyKey] = useState("");
+  const journeyKey = (option: JourneyOption) => option.legs.map((leg) => `${leg.trainId}:${leg.fromStationId}:${leg.toStationId}`).join("|");
+
+  useEffect(() => {
+    const selected = options.find((option) => journeyKey(option) === selectedJourneyKey) ?? options[0] ?? null;
+    if (selected) {
+      const nextKey = journeyKey(selected);
+      if (nextKey !== selectedJourneyKey) setSelectedJourneyKey(nextKey);
+      onSelectJourney(selected);
+    } else {
+      setSelectedJourneyKey("");
+      onSelectJourney(null);
+    }
+  }, [options, selectedJourneyKey, onSelectJourney]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -178,7 +195,7 @@ export default function JourneyPlanner({ stations, lines, simulation, language, 
       ) : options.length > 0 ? (
         <div className="journey-results">
           <div className="journey-results-heading"><strong>{copy.journeySuggestions}</strong><small>{copy.latestDepartureFirst}</small></div>
-          {options.map((option, index) => <JourneyOptionCard key={`${option.departureSeconds}-${option.legs.map((leg) => leg.trainId).join("-")}`} option={option} stations={stations} language={language} index={index} />)}
+          {options.map((option, index) => <JourneyOptionCard key={`${option.departureSeconds}-${option.legs.map((leg) => leg.trainId).join("-")}`} option={option} stations={stations} language={language} index={index} selected={journeyKey(option) === selectedJourneyKey} onSelect={() => { setSelectedJourneyKey(journeyKey(option)); onSelectJourney(option); }} />)}
         </div>
       ) : <p className="journey-empty">{copy.noJourneyFound}</p>}
       <p className="journey-disclaimer">{copy.journeyEstimateNote}</p>

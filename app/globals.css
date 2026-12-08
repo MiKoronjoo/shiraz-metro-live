@@ -502,3 +502,9 @@ button { color: inherit; }
 .journey-service-warning p { margin: 0; }
 .journey-service-warning p + p { margin-top: 5px; }
 .map-pick-banner { position: absolute; z-index: 800; top: 58px; inset-inline-start: 14px; max-width: min(80%, 420px); padding: 11px 15px; border: 1px solid rgba(255,255,255,.25); border-radius: 12px; background: var(--red); color: white; box-shadow: var(--shadow); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+
+/* Phase 3: selected journey preview */
+.journey-option { cursor: pointer; transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease; }
+.journey-option:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
+.journey-option-selected { border-color: var(--red) !important; box-shadow: 0 0 0 2px color-mix(in srgb, var(--red) 18%, transparent); }
+.journey-option-selected .journey-option-heading strong::after { content: " ✓"; color: var(--green); }

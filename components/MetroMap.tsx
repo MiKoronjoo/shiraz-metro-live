@@ -16,6 +16,7 @@ import {
 import { allStations } from "@/data/metro-data";
 import { formatCountdown, statusLabel, t } from "@/lib/i18n";
 import type { Language, MetroLine, TrainState } from "@/lib/types";
+import type { JourneyOption } from "@/lib/journey-planner";
 
 const SHIRAZ_CENTER: [number, number] = [29.615, 52.535];
 
@@ -37,13 +38,15 @@ interface MetroMapProps {
   onPickStation?: (stationId: string) => void;
   language: Language;
   darkMode: boolean;
+  selectedJourney?: JourneyOption | null;
 }
 
 function MapViewport({
   lines,
   visibleLineIds,
   selectedStationId,
-}: Pick<MetroMapProps, "lines" | "visibleLineIds" | "selectedStationId">) {
+  routePoints,
+}: Pick<MetroMapProps, "lines" | "visibleLineIds" | "selectedStationId"> & { routePoints: [number, number][] }) {
   const map = useMap();
 
   useEffect(() => {
@@ -58,12 +61,16 @@ function MapViewport({
   }, [map]);
 
   useEffect(() => {
+    if (routePoints.length > 1) {
+      map.fitBounds(L.latLngBounds(routePoints), { padding: [55, 55], maxZoom: 15 });
+      return;
+    }
     if (selectedStationId) return;
     const points = lines
       .filter((line) => visibleLineIds.includes(line.id))
       .flatMap((line) => line.path);
     if (points.length > 1) map.fitBounds(L.latLngBounds(points), { padding: [30, 30] });
-  }, [lines, map, selectedStationId, visibleLineIds]);
+  }, [lines, map, selectedStationId, visibleLineIds, routePoints]);
 
   return null;
 }
@@ -217,6 +224,7 @@ export default function MetroMap({
   onPickStation,
   language,
   darkMode,
+  selectedJourney = null,
 }: MetroMapProps) {
   const lineById = useMemo(
     () => new Map(lines.map((line) => [line.id, line])),
@@ -236,6 +244,17 @@ export default function MetroMap({
   const trainSize = Math.round(22 + zoomProgress * 12);
 
   const copy = t(language);
+  const routeSegments = useMemo(() => (selectedJourney?.legs ?? []).flatMap((leg) => {
+    const line = lineById.get(leg.lineId);
+    const from = line?.stations.find((station) => station.id === leg.fromStationId);
+    const to = line?.stations.find((station) => station.id === leg.toStationId);
+    if (!line || !from || !to) return [];
+    const start = Math.min(from.pathIndex, to.pathIndex);
+    const end = Math.max(from.pathIndex, to.pathIndex);
+    const points = line.path.slice(start, end + 1);
+    return points.length > 1 ? [{ lineId: line.id, points, color: line.color }] : [];
+  }), [lineById, selectedJourney]);
+  const routePoints = useMemo(() => routeSegments.flatMap((segment) => segment.points), [routeSegments]);
 
   return (
     <div className={`leaflet-map-wrap ${darkMode ? "dark-map" : ""}`}>
@@ -394,6 +413,14 @@ export default function MetroMap({
             );
           })}
 
+        {routeSegments.map((segment, index) => (
+          <Polyline
+            key={`journey-${segment.lineId}-${index}`}
+            positions={segment.points}
+            pathOptions={{ color: segment.color, weight: 11, opacity: 1, lineCap: "round", lineJoin: "round" }}
+          />
+        ))}
+
         {trains.map((train) => {
           const line = lineById.get(train.lineId);
           if (!line) return null;
@@ -413,6 +440,7 @@ export default function MetroMap({
           lines={lines}
           visibleLineIds={visibleLineIds}
           selectedStationId={selectedStationId}
+          routePoints={routePoints}
         />
       </MapContainer>
     </div>

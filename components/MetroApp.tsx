@@ -19,6 +19,7 @@ import {
   getTehranSecondsOfDay,
 } from "@/lib/time";
 import type { Language, Station } from "@/lib/types";
+import type { JourneyOption } from "@/lib/journey-planner";
 
 const MetroMap = dynamic(() => import("@/components/MetroMap"), {
   ssr: false,
@@ -70,6 +71,7 @@ export default function MetroApp() {
   const [activeSidebarTab, setActiveSidebarTab] = useState<"stations" | "planner">("stations");
   const [stationPickMode, setStationPickMode] = useState<"origin" | "destination" | null>(null);
   const [mapPickedStation, setMapPickedStation] = useState<{ target: "origin" | "destination"; stationId: string; key: number } | null>(null);
+  const [selectedJourney, setSelectedJourney] = useState<JourneyOption | null>(null);
 
   useEffect(() => {
     const storedLanguage = window.localStorage.getItem("metro-language") as Language | null;
@@ -254,7 +256,7 @@ export default function MetroApp() {
               <p className="route-notice">ⓘ {copy.routeNotice}</p>
             </>
           ) : (
-            <JourneyPlanner stations={allStations} lines={metroLines} simulation={simulation} language={language} holidayMode={holidayMode} onRequestMapPick={beginMapPick} mapPickedStation={mapPickedStation} />
+            <JourneyPlanner stations={allStations} lines={metroLines} simulation={simulation} language={language} holidayMode={holidayMode} onRequestMapPick={beginMapPick} mapPickedStation={mapPickedStation} onSelectJourney={setSelectedJourney} />
           )}
 
           <section className="service-grid">
@@ -316,6 +318,7 @@ export default function MetroApp() {
             onPickStation={handleMapStationClick}
             language={language}
             darkMode={darkMode}
+            selectedJourney={selectedJourney}
           />
           {stationPickMode && <button type="button" className="map-pick-banner" onClick={() => setStationPickMode(null)}>{stationPickMode === "origin" ? copy.pickOriginOnMap : copy.pickDestinationOnMap} · {copy.cancel}</button>}
           <div className="map-live-badge"><span className="live-dot" />{localizeDigits(String(visibleTrains.length), language)} {copy.liveTrains}</div>
