@@ -319,3 +319,173 @@ button { color: inherit; }
   white-space: nowrap;
   text-align: center;
 }
+
+
+/* Phase 1 journey planner */
+.journey-planner {
+  padding: 14px;
+  background: var(--panel-solid);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--soft-shadow);
+}
+.journey-planner-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.journey-eyebrow {
+  display: block;
+  color: var(--muted);
+  font-size: 10px;
+}
+.journey-planner-title h2 {
+  margin: 4px 0 0;
+  font-size: 15px;
+}
+.journey-planner-icon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  color: white;
+  background: var(--red);
+  font-size: 20px;
+}
+.journey-form { display: grid; gap: 9px; }
+.journey-form label { display: grid; gap: 5px; }
+.journey-form label > span {
+  color: var(--muted);
+  font-size: 10px;
+}
+.journey-form select,
+.journey-form input {
+  width: 100%;
+  min-width: 0;
+  height: 39px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  outline: none;
+  background: var(--panel-muted);
+  color: var(--text);
+  font-size: 11px;
+}
+.journey-form select:focus,
+.journey-form input:focus { border-color: var(--red); }
+.journey-form button {
+  min-height: 40px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--red);
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.journey-form button:hover { filter: brightness(.96); }
+.journey-day-note {
+  margin-top: 9px;
+  padding: 8px 9px;
+  border-radius: 9px;
+  background: var(--panel-muted);
+  color: var(--muted);
+  font-size: 9px;
+}
+.journey-results { margin-top: 12px; }
+.journey-results-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+.journey-results-heading strong { font-size: 11px; }
+.journey-results-heading small { color: var(--muted); font-size: 9px; }
+.journey-option {
+  padding: 10px;
+  margin-top: 8px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--panel-solid);
+}
+.journey-option.recommended {
+  border-color: color-mix(in srgb, var(--green) 48%, var(--border));
+  background: color-mix(in srgb, var(--green) 5%, var(--panel-solid));
+}
+.journey-option-heading,
+.journey-time-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.journey-option-heading strong { font-size: 10px; }
+.journey-option-heading > span {
+  color: var(--muted);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+.journey-time-summary {
+  justify-content: flex-start;
+  gap: 13px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.journey-time-summary > div { display: grid; gap: 3px; }
+.journey-time-summary small { color: var(--muted); font-size: 9px; }
+.journey-time-summary strong { font-size: 17px; font-variant-numeric: tabular-nums; }
+.journey-time-summary > span { color: var(--muted); }
+.journey-legs {
+  list-style: none;
+  margin: 9px 0 0;
+  padding: 0;
+}
+.journey-legs li {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  padding: 0 0 10px;
+}
+.journey-legs li:last-child { padding-bottom: 0; }
+.journey-leg-dot {
+  flex: 0 0 auto;
+  width: 9px;
+  height: 9px;
+  margin-top: 3px;
+  border: 2px solid var(--green);
+  border-radius: 50%;
+}
+.journey-legs li:not(:last-child) .journey-leg-dot::after {
+  content: "";
+  position: absolute;
+  top: 13px;
+  inset-inline-start: 3px;
+  width: 1px;
+  height: calc(100% - 13px);
+  background: var(--border);
+}
+.journey-leg-copy { display: grid; gap: 3px; min-width: 0; }
+.journey-leg-copy strong { font-size: 10px; }
+.journey-leg-copy span { font-size: 10px; line-height: 1.5; }
+.journey-leg-copy small { color: var(--muted); font-size: 9px; }
+.journey-leg-copy .journey-transfer-note { color: var(--green); }
+.journey-empty {
+  margin: 10px 0 0;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--panel-muted);
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.8;
+}
+.journey-disclaimer {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.7;
+}

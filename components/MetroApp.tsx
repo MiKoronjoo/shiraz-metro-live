@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties } from "react";
 import { allStations, metroLines } from "@/data/metro-data";
+import JourneyPlanner from "@/components/JourneyPlanner";
 import { formatCountdown, localizeDigits, t } from "@/lib/i18n";
 import {
   createDaySimulation,
@@ -223,6 +224,13 @@ export default function MetroApp() {
               })}
             </div>
           </section>
+
+          <JourneyPlanner
+            stations={allStations}
+            simulation={simulation}
+            language={language}
+            holidayMode={holidayMode}
+          />
 
           <section className="service-grid">
             {metroLines.map((line) => {
