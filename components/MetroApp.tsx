@@ -223,7 +223,7 @@ export default function MetroApp() {
             <button type="button" role="tab" aria-selected={activeSidebarTab === "planner"} className={activeSidebarTab === "planner" ? "active" : ""} onClick={() => { setActiveSidebarTab("planner"); setStationPickMode(null); }}>{copy.journeyPlanner}</button>
           </div>
 
-          {activeSidebarTab === "stations" ? (
+          <div hidden={activeSidebarTab !== "stations"}>
             <>
               <section className="search-panel">
                 <div className="search-box">
@@ -255,9 +255,10 @@ export default function MetroApp() {
               </section>
               <p className="route-notice">ⓘ {copy.routeNotice}</p>
             </>
-          ) : (
+          </div>
+          <div hidden={activeSidebarTab !== "planner"}>
             <JourneyPlanner stations={allStations} lines={metroLines} simulation={simulation} language={language} holidayMode={holidayMode} onRequestMapPick={beginMapPick} mapPickedStation={mapPickedStation} onSelectJourney={setSelectedJourney} />
-          )}
+          </div>
 
           <section className="service-grid">
             {metroLines.map((line) => {
@@ -319,6 +320,7 @@ export default function MetroApp() {
             language={language}
             darkMode={darkMode}
             selectedJourney={selectedJourney}
+            showJourneyRoute={activeSidebarTab === "planner"}
           />
           {stationPickMode && <button type="button" className="map-pick-banner" onClick={() => setStationPickMode(null)}>{stationPickMode === "origin" ? copy.pickOriginOnMap : copy.pickDestinationOnMap} · {copy.cancel}</button>}
           <div className="map-live-badge"><span className="live-dot" />{localizeDigits(String(visibleTrains.length), language)} {copy.liveTrains}</div>

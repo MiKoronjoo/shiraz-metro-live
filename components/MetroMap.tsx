@@ -39,6 +39,7 @@ interface MetroMapProps {
   language: Language;
   darkMode: boolean;
   selectedJourney?: JourneyOption | null;
+  showJourneyRoute?: boolean;
 }
 
 function MapViewport({
@@ -48,11 +49,6 @@ function MapViewport({
   routePoints,
 }: Pick<MetroMapProps, "lines" | "visibleLineIds" | "selectedStationId"> & { routePoints: [number, number][] }) {
   const map = useMap();
-
-  useEffect(() => {
-    const station = lines.flatMap((line) => line.stations).find((item) => item.id === selectedStationId);
-    if (station) map.flyTo(station.position, Math.max(map.getZoom(), 14), { duration: 0.6 });
-  }, [selectedStationId, lines, map]);
 
   useEffect(() => {
     const observer = new ResizeObserver(() => map.invalidateSize({ animate: false }));
@@ -65,7 +61,11 @@ function MapViewport({
       map.fitBounds(L.latLngBounds(routePoints), { padding: [55, 55], maxZoom: 15 });
       return;
     }
-    if (selectedStationId) return;
+    if (selectedStationId) {
+      const station = lines.flatMap((line) => line.stations).find((item) => item.id === selectedStationId);
+      if (station) map.flyTo(station.position, Math.max(map.getZoom(), 14), { duration: 0.6 });
+      return;
+    }
     const points = lines
       .filter((line) => visibleLineIds.includes(line.id))
       .flatMap((line) => line.path);
@@ -214,6 +214,14 @@ function TrainMarker({
   );
 }
 
+function selectedRouteColor(color: string): string {
+  const hex = color.replace("#", "");
+  if (!/^[0-9a-fA-F]{6}$/.test(hex)) return color;
+  const channels = [0, 2, 4].map((index) => parseInt(hex.slice(index, index + 2), 16));
+  // A restrained 22% blend with white keeps each line's identity recognizable.
+  return `#${channels.map((channel) => Math.round(channel + (255 - channel) * 0.22).toString(16).padStart(2, "0")).join("")}`;
+}
+
 export default function MetroMap({
   lines,
   visibleLineIds,
@@ -225,6 +233,7 @@ export default function MetroMap({
   language,
   darkMode,
   selectedJourney = null,
+  showJourneyRoute = true,
 }: MetroMapProps) {
   const lineById = useMemo(
     () => new Map(lines.map((line) => [line.id, line])),
@@ -244,7 +253,7 @@ export default function MetroMap({
   const trainSize = Math.round(22 + zoomProgress * 12);
 
   const copy = t(language);
-  const routeSegments = useMemo(() => (selectedJourney?.legs ?? []).flatMap((leg) => {
+  const routeSegments = useMemo(() => (showJourneyRoute ? selectedJourney?.legs ?? [] : []).flatMap((leg) => {
     const line = lineById.get(leg.lineId);
     const from = line?.stations.find((station) => station.id === leg.fromStationId);
     const to = line?.stations.find((station) => station.id === leg.toStationId);
@@ -252,8 +261,11 @@ export default function MetroMap({
     const start = Math.min(from.pathIndex, to.pathIndex);
     const end = Math.max(from.pathIndex, to.pathIndex);
     const points = line.path.slice(start, end + 1);
+    // Leaflet animates SVG dashes in path order, so preserve the leg's real
+    // origin-to-destination direction (independent of UI text direction).
+    if (from.pathIndex > to.pathIndex) points.reverse();
     return points.length > 1 ? [{ lineId: line.id, points, color: line.color }] : [];
-  }), [lineById, selectedJourney]);
+  }), [lineById, selectedJourney, showJourneyRoute]);
   const routePoints = useMemo(() => routeSegments.flatMap((segment) => segment.points), [routeSegments]);
 
   return (
@@ -324,6 +336,35 @@ export default function MetroMap({
                     lineJoin: "round",
                   }}
                 />
+
+                {routeSegments.filter((segment) => segment.lineId === line.id).map((segment, index) => (
+                  <Fragment key={`journey-${line.id}-${index}`}>
+                    <Polyline
+                      positions={segment.points}
+                      interactive={false}
+                      pathOptions={{
+                        color: selectedRouteColor(segment.color),
+                        weight: 7,
+                        opacity: 0.96,
+                        lineCap: "round",
+                        lineJoin: "round",
+                      }}
+                    />
+                    <Polyline
+                      positions={segment.points}
+                      interactive={false}
+                      pathOptions={{
+                        className: "journey-route-flow",
+                        color: selectedRouteColor(segment.color),
+                        weight: 2.5,
+                        opacity: 0.52,
+                        dashArray: "1 13",
+                        lineCap: "round",
+                        lineJoin: "round",
+                      }}
+                    />
+                  </Fragment>
+                ))}
 
                 {line.stations.map((station) => {
                   const selected = station.id === selectedStationId;
@@ -412,14 +453,6 @@ export default function MetroMap({
               </Fragment>
             );
           })}
-
-        {routeSegments.map((segment, index) => (
-          <Polyline
-            key={`journey-${segment.lineId}-${index}`}
-            positions={segment.points}
-            pathOptions={{ color: segment.color, weight: 11, opacity: 1, lineCap: "round", lineJoin: "round" }}
-          />
-        ))}
 
         {trains.map((train) => {
           const line = lineById.get(train.lineId);

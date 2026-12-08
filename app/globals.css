@@ -508,3 +508,17 @@ button { color: inherit; }
 .journey-option:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
 .journey-option-selected { border-color: var(--red) !important; box-shadow: 0 0 0 2px color-mix(in srgb, var(--red) 18%, transparent); }
 .journey-option-selected .journey-option-heading strong::after { content: " ✓"; color: var(--green); }
+
+
+/* Selected journey flow: rendered beneath station circles and hit targets. */
+.leaflet-overlay-pane path.journey-route-flow {
+  pointer-events: none !important;
+  animation: journey-route-flow 1.8s linear infinite;
+}
+@keyframes journey-route-flow {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -28; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .leaflet-overlay-pane path.journey-route-flow { animation: none !important; }
+}
